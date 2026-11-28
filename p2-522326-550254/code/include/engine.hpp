@@ -19,9 +19,30 @@ inline constexpr double INF = std::numeric_limits<double>::infinity();
 inline constexpr std::uint32_t NO_PARENT = std::numeric_limits<std::uint32_t>::max();
 
 /**
+ * @brief Un tramo del viaje de la parte 2: un vuelo concreto que cogemos.
+ *
+ * Con el aeropuerto de salida y la posición del vuelo en flights[from]
+ * recuperamos todos sus datos (callsign, hora de salida, destino...).
+ */
+struct Leg {
+    // Aeropuerto del que sale el vuelo
+    std::uint32_t from;
+    // Posición del vuelo dentro de g.flights[from]
+    std::size_t flight_index;
+    // Segundos desde el 1 de diciembre a las 00:00 UTC a los que llega
+    std::uint32_t arrival_s;
+};
+
+/**
+ * @brief Valor de hora para un aeropuerto al que aún no hemos llegado.
+ */
+inline constexpr std::uint32_t NO_TIME = std::numeric_limits<std::uint32_t>::max();
+
+/**
  * @brief Resultado de una búsqueda y sus estadísticas.
  *
- * El coste es double porque en la parte 1 son kilómetros con decimales.
+ * El coste es double porque en la parte 1 son kilómetros con decimales. En la
+ * parte 2 es el tiempo total de viaje en segundos.
  */
 struct EngineResult {
     // Coste del camino encontrado, INF si no hay solución
@@ -30,6 +51,8 @@ struct EngineResult {
     std::uint64_t expansions = 0;
     // Ids de los aeropuertos del camino, desde el origen hasta el destino
     std::vector<std::uint32_t> path;
+    // Solo parte 2: los vuelos que hay que coger, en orden
+    std::vector<Leg> legs;
 
     /**
      * @brief Devuelve true si la búsqueda encontró un camino.
@@ -46,27 +69,32 @@ struct EngineResult {
 using Heuristic = double (*)(const Graph& g, std::uint32_t u, std::uint32_t target);
 
 /**
- * @brief Primera heurística.
+ * @brief Primera heurística, para la parte 1: distancia en línea recta.
  *
- * Para que A* encuentre el óptimo tiene que ser admisible, es decir, no puede
- * pasarse nunca del coste real que falta hasta target.
- *
- * Por ahora devuelve 0, y con h = 0 A* hace lo mismo que Dijkstra.
+ * Devuelve la distancia Haversine entre u y target. Es admisible porque el
+ * camino más corto sobre una esfera es la línea recta, así que ninguna ruta
+ * de vuelos puede ser más corta que ella. También es consistente por la
+ * desigualdad triangular: h(u) <= d(u, v) + h(v).
  */
 double heuristic_p1(const Graph& g, std::uint32_t u, std::uint32_t target);
 
 /**
- * @brief Segunda heurística.
+ * @brief Segunda heurística, para la parte 2 (la del tiempo).
  *
- * Igual que heuristic_p1, tiene que ser admisible. Por ahora devuelve 0.
+ * Devuelve, en segundos, lo que tardaríamos en recorrer la distancia Haversine
+ * hasta target volando siempre a la velocidad máxima de todos los vuelos
+ * (g.max_speed_km_s). Es admisible: cualquier ruta recorre como mínimo esa
+ * distancia y no puede ir más rápido que el vuelo más veloz. Ignora las
+ * esperas y las holguras, que solo pueden añadir tiempo, así que nunca se pasa.
  */
 double heuristic_p2(const Graph& g, std::uint32_t u, std::uint32_t target);
 
 /**
- * @brief Algoritmo de fuerza bruta.
+ * @brief Algoritmo de fuerza bruta para la parte 1.
  *
- * Todavía no hemos decidido qué algoritmo usar. Por ahora devuelve un
- * resultado sin solución.
+ * Es una búsqueda no informada: expande aeropuertos por orden de coste
+ * acumulado sin ninguna estimación de lo que falta (Dijkstra). Explora en todas
+ * direcciones y por eso es el punto de comparación de A*.
  */
 EngineResult fuerza_bruta(const Graph& g, std::uint32_t origin, std::uint32_t target);
 
@@ -86,6 +114,35 @@ EngineResult find_shortest_path(const Graph& g, std::uint32_t origin, std::uint3
  * @param heuristic Heurística a usar, por ejemplo heuristic_p1 o heuristic_p2
  */
 EngineResult astar(const Graph& g, std::uint32_t origin, std::uint32_t target, Heuristic heuristic);
+
+/**
+ * @brief A* para la parte 2: minimiza el tiempo total de viaje.
+ *
+ * El estado es (aeropuerto, hora de llegada). Desde un aeropuerto se puede
+ * coger cualquier vuelo que salga a partir de la hora de llegada más la
+ * holgura (en el origen no hay holgura, solo hay que esperar a la hora de
+ * inicio). Los horarios se repiten cada día.
+ *
+ * Llegar antes a un aeropuerto nunca es peor, porque siempre se puede esperar,
+ * así que basta con quedarnos con la llegada más temprana a cada aeropuerto.
+ * La lista cerrada sigue siendo un marcador por aeropuerto.
+ *
+ * @param start_s Hora de inicio, en segundos desde las 00:00 UTC del día 1
+ * @param slack_s Holgura mínima entre aterrizar y despegar en una conexión
+ * @param heuristic Estimación del tiempo que falta, p. ej. heuristic_p2
+ * @return cost es el tiempo total en segundos y legs los vuelos a coger
+ */
+EngineResult astar_tiempo(const Graph& g, std::uint32_t origin, std::uint32_t target,
+                          std::uint32_t start_s, std::uint32_t slack_s, Heuristic heuristic);
+
+/**
+ * @brief Algoritmo de fuerza bruta para la parte 2.
+ *
+ * Es astar_tiempo con h = 0: se expande por hora de llegada más temprana, sin
+ * estimar lo que falta.
+ */
+EngineResult fuerza_bruta_tiempo(const Graph& g, std::uint32_t origin, std::uint32_t target,
+                                 std::uint32_t start_s, std::uint32_t slack_s);
 
 /**
  * @brief Reconstruye el camino a partir del vector de padres.

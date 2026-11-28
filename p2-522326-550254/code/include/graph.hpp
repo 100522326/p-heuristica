@@ -129,6 +129,10 @@ public:
     std::size_t n_flights = 0;
     std::uint32_t n_self_loops_discarded = 0;
 
+    // Mayor velocidad media (km/s) de todos los vuelos. La heurística del
+    // tiempo la necesita para estimar cuánto falta como mínimo.
+    double max_speed_km_s = 0.0;
+
     /**
      * @brief Lee vertices.csv y edges.csv y construye el grafo.
      *

@@ -247,6 +247,12 @@ void load_flights(const std::string& path, Graph& g) {
         flight.callsign = std::move(f[c_callsign]);
         flight.airline_name = std::move(f[c_airline]);
 
+        // Nos quedamos con la velocidad más alta, la usa heuristic_p2
+        if (flight.duration_s > 0) {
+            const double speed = flight.distance_km / flight.duration_s;
+            if (speed > g.max_speed_km_s) g.max_speed_km_s = speed;
+        }
+
         g.flights[*from].push_back(std::move(flight));
         ++g.n_flights;
     }
@@ -347,3 +353,4 @@ double Graph::haversine_km(std::uint32_t u, std::uint32_t v) const {
     // Por errores de redondeo s puede pasar un poco de 1 y asin daría NaN
     return 2.0 * EARTH_RADIUS_KM * std::asin(std::sqrt(s > 1.0 ? 1.0 : s));
 }
+
