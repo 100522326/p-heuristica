@@ -4,7 +4,7 @@
 Uso: ./sol-1.py <fichero-entrada> <fichero-salida>
 
 Este script no resuelve nada por sí mismo, solo prepara las rutas y lanza el
-ejecutable de C++ (code/app) en el modo "fuerza-bruta". El ejecutable es el que lee el
+ejecutable de C++ (app, en la carpeta de la práctica) en el modo "fuerza-bruta". El ejecutable es el que lee el
 fichero de entrada, busca la solución, la muestra por pantalla y la escribe en
 el fichero de salida.
 """
@@ -50,12 +50,16 @@ def buscar_datos(carpeta_script):
 
 
 def buscar_ejecutable(carpeta_script):
-    """Devuelve la ruta de code/app, compilándolo con make si aún no existe."""
-    carpeta_code = os.path.abspath(os.path.join(carpeta_script, "..", "code"))
-    ejecutable = os.path.join(carpeta_code, "app")
+    """Devuelve la ruta del ejecutable app, compilándolo con make si aún no existe.
+
+    El Makefile está en la carpeta de la práctica (la que contiene parte-1,
+    parte-2 y parte-3) y deja app en esa misma carpeta.
+    """
+    carpeta_raiz = os.path.abspath(os.path.join(carpeta_script, ".."))
+    ejecutable = os.path.join(carpeta_raiz, "app")
     if not os.path.isfile(ejecutable):
         print("Compilando el ejecutable con make...", file=sys.stderr)
-        subprocess.run(["make", "-C", carpeta_code], check=True, stdout=sys.stderr)
+        subprocess.run(["make", "-C", carpeta_raiz], check=True, stdout=sys.stderr)
     return ejecutable
 
 

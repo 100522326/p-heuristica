@@ -94,6 +94,9 @@ EngineResult astar(const Graph& g, std::uint32_t origin, std::uint32_t target, H
                 parent[route.to] = u;
                 // f(n) = g(n) + h(n)
                 abierta.push(vecino, new_g + heuristic(g, route.to, target));
+                ++res.generated;
+                if (abierta.size() > res.max_open) res.max_open = abierta.size();
+                if (abierta.num_cubos() > res.buckets) res.buckets = abierta.num_cubos();
             }
         }
     }
@@ -180,6 +183,9 @@ EngineResult astar_tiempo(const Graph& g, std::uint32_t origin, std::uint32_t ta
                 parent[f.to] = u;
                 parent_flight[f.to] = idx;
                 abierta.push(Estado{f.to, arr}, arr + heuristic(g, f.to, target));
+                ++res.generated;
+                if (abierta.size() > res.max_open) res.max_open = abierta.size();
+                if (abierta.num_cubos() > res.buckets) res.buckets = abierta.num_cubos();
             }
         }
     }

@@ -49,6 +49,12 @@ struct EngineResult {
     double cost = INF;
     // Número de nodos expandidos
     std::uint64_t expansions = 0;
+    // Número de nodos generados, es decir, metidos en abierta (sin contar el origen)
+    std::uint64_t generated = 0;
+    // Mayor número de nodos que ha llegado a tener abierta a la vez
+    std::uint64_t max_open = 0;
+    // Número de cubos que ha llegado a tener la lista abierta (ver abierta.hpp)
+    std::uint64_t buckets = 0;
     // Ids de los aeropuertos del camino, desde el origen hasta el destino
     std::vector<std::uint32_t> path;
     // Solo parte 2: los vuelos que hay que coger, en orden

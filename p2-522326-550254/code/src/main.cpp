@@ -95,9 +95,14 @@ void print_stats(const EngineResult& res, double seconds, bool time_problem) {
         std::cerr << "Solución óptima encontrada con coste: " << res.cost << "\n";
     }
 
-    std::cerr << std::fixed << std::setprecision(4);
+    // 6 decimales: muchas búsquedas tardan menos de un milisegundo
+    std::cerr << std::fixed << std::setprecision(6);
     std::cerr << "Tiempo de ejecución: " << seconds << " s\n";
+    std::cerr << std::setprecision(4);
     std::cerr << "# expansiones: " << res.expansions << " (" << rate << " nodes/sec)\n";
+    std::cerr << "# generados: " << res.generated << "\n";
+    std::cerr << "# máximo en abierta: " << res.max_open << "\n";
+    std::cerr << "# cubos de abierta: " << res.buckets << "\n";
 }
 
 /**
